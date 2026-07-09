@@ -31,8 +31,13 @@ while True:
             u_sup = float(metrics['umbral_superior'])
             u_inf = float(metrics['umbral_inferior'])
             
-            # 1. CÁLCULO DEL LATIDO DEL SERVIDOR (HEARTBEAT)
+            # Control de zonas horarias para el Latido del Servidor (Heartbeat)
             updated_at_utc = pd.to_datetime(metrics['updated_at'])
+            if updated_at_utc.tzinfo is None:
+                updated_at_utc = updated_at_utc.tz_localize('UTC')
+            else:
+                updated_at_utc = updated_at_utc.tz_convert('UTC')
+                
             ahora_utc = pd.Timestamp.now(tz='UTC')
             diferencia_segundos = (ahora_utc - updated_at_utc).total_seconds()
             
@@ -50,22 +55,21 @@ while True:
                 col_t1, col_t2 = st.columns([3, 2])
                 col_t1.title("🛰️ Sniper Búnker")
                 
-                if diferencia_segundos <= 12:
+                if diferencia_segundos <= 15:
                     col_t2.markdown(f"<div style='text-align: right; margin-top: 15px;'><span style='color: #2ecc71; font-weight: bold;'>🟢 Servidor: ONLINE</span><br><span style='color: #7f8c8d; font-size: 11px;'>Latencia: {max(0.1, diferencia_segundos):.1f}s</span></div>", unsafe_allow_html=True)
                 else:
-                    col_t2.markdown("<div style='text-align: right; margin-top: 15px;'><span style='color: #e74c3c; font-weight: bold;'>🔴 CONEXIÓN PERDIDA</span><br><span style='color: #e74c3c; font-size: 11px;'>Verificar servidor</span></div>", unsafe_allow_html=True)
+                    col_t2.markdown("<div style='text-align: right; margin-top: 15px;'><span style='color: #e74c3c; font-weight: bold;'>🔴 SIN DATOS NUEVOS</span><br><span style='color: #e74c3c; font-size: 11px;'>Esperando tick...</span></div>", unsafe_allow_html=True)
                 
+                st.caption("Filtros Kalman en vivo & Inyección Institucional")
                 st.write("---")
                 
                 # COLUMNAS ESTRATÉGICAS (Precio, Bias Macro, Reloj de Vela)
                 c1, c2, c3 = st.columns(3)
                 c1.metric(label="Oro Spot (XAUUSD)", value=f"${metrics['precio']:.2f}")
                 
-                # Badge dinámico para Bias Macro
                 bias = metrics.get('bias_macro', 'SOLO VENTAS')
                 c2.metric(label="Bias Macro (1H)", value=bias)
                 
-                # Cuenta regresiva exacta para cierre de vela de 15M a nivel mundial
                 tiempo_gmt = datetime.datetime.utcnow()
                 minutos_cierre = 14 - (tiempo_gmt.minute % 15)
                 segundos_cierre = 59 - tiempo_gmt.second
@@ -119,9 +123,12 @@ while True:
                 )
                 st.plotly_chart(fig, use_container_width=True)
                 
-                # Banner dinámico de estado final
-                if TRADE_ACTIVO is not None:
-                    st.info(f"🚀 Estado del Sistema: {metrics['estado_trade']}")
+                # CORRECCIÓN DE BANNER EN VIVO (Usa los datos de Supabase limpios)
+                estado_actual = metrics.get('estado_trade', 'ESCANEANDO')
+                if "TRADEO" in estado_actual:
+                    st.info(f"🚀 Estado del Sistema: {estado_actual}")
                     
-    except Exception as e: st.caption("Sincronizando flujo de datos...")
+        except Exception as e:
+            pass  # Se eliminan los prints en cascada para no arruinar la UX
+            
     time.sleep(1.0)
