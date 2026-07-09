@@ -123,12 +123,12 @@ while True:
                 )
                 st.plotly_chart(fig, use_container_width=True)
                 
-                # CORRECCIÓN DE BANNER EN VIVO (Usa los datos de Supabase limpios)
+                # Banner de trade activo
                 estado_actual = metrics.get('estado_trade', 'ESCANEANDO')
                 if "TRADEO" in estado_actual:
                     st.info(f"🚀 Estado del Sistema: {estado_actual}")
                     
-        except Exception as e:
-            pass  # Se eliminan los prints en cascada para no arruinar la UX
-            
+    except Exception as e:
+        pass
+        
     time.sleep(1.0)
